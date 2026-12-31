@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EstudiaFàcil</title>
+<style>
+:root { font-family: Arial, sans-serif; color: #20243a; background: #f3f5fb; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px 16px; }
+main { max-width: 760px; margin: auto; }
+header { background: #4658a8; color: white; padding: 25px; border-radius: 18px; }
+h1 { margin: 0 0 8px; }
+header p { margin: 0; opacity: .94; }
+.panel { background: white; padding: 22px; border-radius: 16px; margin-top: 18px; box-shadow: 0 4px 18px #17234a12; }
+label { display: block; font-weight: bold; margin: 12px 0 6px; }
+input, select, button { font: inherit; padding: 11px; border-radius: 9px; border: 1px solid #cbd0df; width: 100%; }
+button { border: 0; background: #4658a8; color: white; font-weight: bold; cursor: pointer; margin-top: 14px; }
+button:hover { filter: brightness(.94); }
+.task { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #edf0f6; }
+.task:last-child { border-bottom: 0; }
+.task input[type=checkbox] { width: auto; transform: scale(1.2); }
+.info { flex: 1; min-width: 0; }
+.info strong { display: block; overflow-wrap: anywhere; }
+.meta { color: #68708a; font-size: .88rem; margin-top: 4px; }
+.done strong { text-decoration: line-through; color: #7d8499; }
+.delete { width: auto; margin: 0; padding: 8px 11px; background: #e9edf8; color: #303957; }
+.empty { color: #68708a; }
+.count { font-weight: bold; color: #4658a8; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>📚 EstudiaFàcil</h1>
+<p>Organitza els deures, els treballs i els exàmens en un sol lloc.</p>
+</header>
+<section class="panel">
+<h2>Afegir una tasca</h2>
+<form id="taskForm">
+<label for="taskName">Nom de la tasca</label>
+<input id="taskName" type="text" placeholder="Ex.: Estudiar matemàtiques" required>
+<label for="subject">Assignatura</label>
+<select id="subject" required>
+<option value="">Tria una assignatura</option>
+<option>Matemàtiques</option><option>Català</option><option>Castellà</option>
+<option>Anglès</option><option>Ciències</option><option>Socials</option><option>Altres</option>
+</select>
+<label for="dueDate">Data d'entrega</label>
+<input id="dueDate" type="date">
+<button type="submit">+ Afegir tasca</button>
+</form>
+</section>
+<section class="panel">
+<h2>Les meves tasques</h2>
+<p class="count" id="counter">0 tasques pendents</p>
+<div id="taskList"><p class="empty">Encara no tens cap tasca. Afegeix-ne una!</p></div>
+</section>
+</main>
+<script>
+const form = document.getElementById('taskForm');
+const list = document.getElementById('taskList');
+const counter = document.getElementById('counter');
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem('estudiafacil_tasks') || '[]'); } catch(e) { tasks = []; }
+
+function save() {
+  localStorage.setItem('estudiafacil_tasks', JSON.stringify(tasks));
+  render();
+}
+function render() {
+  list.innerHTML = '';
+  const pending = tasks.filter(t => !t.done).length;
+  counter.textContent = `${pending} tasca${pending === 1 ? '' : 's'} pendent${pending === 1 ? '' : 's'} · ${tasks.length} en total`;
+  if (!tasks.length) {
+    list.innerHTML = '<p class="empty">Encara no tens cap tasca. Afegeix-ne una!</p>';
+    return;
+  }
+  tasks.forEach(task => {
+    const row = document.createElement('div');
+    row.className = 'task' + (task.done ? ' done' : '');
+    const check = document.createElement('input');
+    check.type = 'checkbox'; check.checked = task.done;
+    check.setAttribute('aria-label', 'Marcar com a feta');
+    check.addEventListener('change', () => { task.done = check.checked; save(); });
+    const info = document.createElement('div'); info.className = 'info';
+    const title = document.createElement('strong'); title.textContent = task.name;
+    const meta = document.createElement('div'); meta.className = 'meta';
+    meta.textContent = task.subject + (task.date ? ' · Entrega: ' + task.date : '');
+    info.append(title, meta);
+    const del = document.createElement('button'); del.className = 'delete'; del.textContent = 'Eliminar';
+    del.addEventListener('click', () => { tasks = tasks.filter(t => t.id !== task.id); save(); });
+    row.append(check, info, del); list.append(row);
+  });
+}
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const name = document.getElementById('taskName').value.trim();
+  const subject = document.getElementById('subject').value;
+  const date = document.getElementById('dueDate').value;
+  if (!name || !subject) return;
+  tasks.push({id: Date.now(), name, subject, date, done: false});
+  form.reset(); save();
+});
+render();
+</script>
+</body>
+</html>
